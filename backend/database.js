@@ -35,6 +35,14 @@ const createUsersTableSql = `
   )
 `;
 
+const createAppMetadataTableSql = `
+  CREATE TABLE IF NOT EXISTS app_metadata (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at DATETIME NOT NULL DEFAULT (datetime('now','localtime'))
+  )
+`;
+
 const createNodesTableSql = `
   CREATE TABLE IF NOT EXISTS nodes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,11 +66,76 @@ const createNodesStatusIndexSql = `
   ON nodes (status)
 `;
 
+const createNodeStatusHistoryTableSql = `
+  CREATE TABLE IF NOT EXISTS node_status_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    node_id INTEGER,
+    user_id INTEGER NOT NULL,
+    node_name TEXT NOT NULL,
+    ip_address TEXT NOT NULL,
+    previous_status TEXT
+      CHECK (previous_status IS NULL OR previous_status IN (${nodeStatusListSql})),
+    new_status TEXT NOT NULL
+      CHECK (new_status IN (${nodeStatusListSql})),
+    changed_at DATETIME NOT NULL DEFAULT (datetime('now','localtime')),
+    FOREIGN KEY (node_id) REFERENCES nodes(id) ON DELETE SET NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )
+`;
+
+const createNodeStatusHistoryUserIndexSql = `
+  CREATE INDEX IF NOT EXISTS idx_node_status_history_user_id
+  ON node_status_history (user_id)
+`;
+
+const createNodeStatusHistoryNodeIndexSql = `
+  CREATE INDEX IF NOT EXISTS idx_node_status_history_node_id
+  ON node_status_history (node_id)
+`;
+
+const createNodeStatusHistoryChangedAtIndexSql = `
+  CREATE INDEX IF NOT EXISTS idx_node_status_history_changed_at
+  ON node_status_history (changed_at)
+`;
+
+const backfillNodeStatusHistorySql = `
+  INSERT INTO node_status_history (
+    node_id,
+    user_id,
+    node_name,
+    ip_address,
+    previous_status,
+    new_status,
+    changed_at
+  )
+  SELECT
+    nodes.id,
+    nodes.user_id,
+    nodes.name,
+    nodes.ip_address,
+    NULL,
+    nodes.status,
+    nodes.created_at
+  FROM nodes
+  WHERE nodes.user_id IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1
+      FROM node_status_history
+      WHERE node_status_history.node_id = nodes.id
+        AND node_status_history.previous_status IS NULL
+    )
+`;
+
 const schemaSql = [
+  createAppMetadataTableSql.trim(),
   createUsersTableSql.trim(),
   createNodesTableSql.trim(),
   createNodesUserIndexSql.trim(),
   createNodesStatusIndexSql.trim(),
+  createNodeStatusHistoryTableSql.trim(),
+  createNodeStatusHistoryUserIndexSql.trim(),
+  createNodeStatusHistoryNodeIndexSql.trim(),
+  createNodeStatusHistoryChangedAtIndexSql.trim(),
 ].join(";\n\n");
 
 function run(sql, params = []) {
@@ -273,6 +346,29 @@ async function ensureNodesTable() {
   await run("ALTER TABLE nodes_new RENAME TO nodes");
 }
 
+async function backfillNodeStatusHistoryOnce() {
+  const metadataKey = "node_status_history_backfilled";
+  const metadata = await get("SELECT value FROM app_metadata WHERE key = ?", [
+    metadataKey,
+  ]);
+
+  if (metadata) {
+    return;
+  }
+
+  await run(backfillNodeStatusHistorySql);
+  await run(
+    `
+      INSERT INTO app_metadata (key, value, updated_at)
+      VALUES (?, ?, datetime('now','localtime'))
+      ON CONFLICT(key) DO UPDATE SET
+        value = excluded.value,
+        updated_at = excluded.updated_at
+    `,
+    [metadataKey, "true"],
+  );
+}
+
 let initializationPromise = null;
 
 async function initializeDatabase() {
@@ -280,10 +376,16 @@ async function initializeDatabase() {
     initializationPromise = (async () => {
       try {
         await exec("PRAGMA foreign_keys = OFF");
+        await run(createAppMetadataTableSql);
         await ensureUsersTable();
         await ensureNodesTable();
+        await run(createNodeStatusHistoryTableSql);
+        await backfillNodeStatusHistoryOnce();
         await run(createNodesUserIndexSql);
         await run(createNodesStatusIndexSql);
+        await run(createNodeStatusHistoryUserIndexSql);
+        await run(createNodeStatusHistoryNodeIndexSql);
+        await run(createNodeStatusHistoryChangedAtIndexSql);
       } finally {
         await exec("PRAGMA foreign_keys = ON");
       }

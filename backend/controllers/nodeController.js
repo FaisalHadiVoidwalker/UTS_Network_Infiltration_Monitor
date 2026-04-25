@@ -20,6 +20,22 @@ function serializeNode(node) {
   };
 }
 
+function serializeStatusHistory(history) {
+  if (!history) {
+    return null;
+  }
+
+  return {
+    id: history.id,
+    node_id: history.node_id,
+    node_name: history.node_name,
+    ip_address: history.ip_address,
+    previous_status: history.previous_status,
+    new_status: history.new_status,
+    changed_at: history.changed_at,
+  };
+}
+
 function normalizeNodeInput(input = {}) {
   return {
     name: input.name !== undefined ? String(input.name).trim() : undefined,
@@ -112,6 +128,37 @@ async function getNodeById(req, res, next) {
   }
 }
 
+async function listStatusHistory(req, res, next) {
+  try {
+    const requestedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isInteger(requestedLimit)
+      ? Math.min(Math.max(requestedLimit, 1), 50)
+      : 10;
+
+    const history = await nodeModel.listStatusHistory({
+      userId: req.user.id,
+      limit,
+    });
+
+    res.json(history.map(serializeStatusHistory));
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function deleteStatusHistory(req, res, next) {
+  try {
+    const result = await nodeModel.deleteStatusHistory(req.user.id);
+
+    res.json({
+      message: "Status history deleted successfully.",
+      deleted_count: result.changes,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function createNode(req, res, next) {
   try {
     const payload = normalizeNodeInput(req.body);
@@ -189,6 +236,20 @@ async function updateNode(req, res, next) {
         payload.status !== undefined ? payload.status : existingNode.status,
     });
 
+    if (
+      payload.status !== undefined &&
+      payload.status !== existingNode.status
+    ) {
+      await nodeModel.createStatusHistory({
+        nodeId: updatedNode.id,
+        userId: req.user.id,
+        nodeName: updatedNode.name,
+        ipAddress: updatedNode.ip_address,
+        previousStatus: existingNode.status,
+        newStatus: updatedNode.status,
+      });
+    }
+
     res.json({
       message: "Node updated successfully.",
       data: serializeNode(updatedNode),
@@ -226,7 +287,9 @@ async function deleteNode(req, res, next) {
 module.exports = {
   createNode,
   deleteNode,
+  deleteStatusHistory,
   getNodeById,
+  listStatusHistory,
   listNodes,
   updateNode,
 };

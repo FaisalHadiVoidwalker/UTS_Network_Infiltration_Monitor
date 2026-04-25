@@ -57,6 +57,15 @@ async function createNode({ name, ipAddress, status, userId }) {
     [name, ipAddress, status, userId],
   );
 
+  await createStatusHistory({
+    nodeId: result.id,
+    userId,
+    nodeName: name,
+    ipAddress,
+    previousStatus: null,
+    newStatus: status,
+  });
+
   return findById(result.id);
 }
 
@@ -84,11 +93,65 @@ function deleteNode(id, userId) {
   ]);
 }
 
+function createStatusHistory({
+  nodeId,
+  userId,
+  nodeName,
+  ipAddress,
+  previousStatus,
+  newStatus,
+}) {
+  return database.run(
+    `
+      INSERT INTO node_status_history (
+        node_id,
+        user_id,
+        node_name,
+        ip_address,
+        previous_status,
+        new_status
+      )
+      VALUES (?, ?, ?, ?, ?, ?)
+    `,
+    [nodeId, userId, nodeName, ipAddress, previousStatus, newStatus],
+  );
+}
+
+function listStatusHistory({ userId, limit = 10 }) {
+  return database.all(
+    `
+      SELECT
+        id,
+        node_id,
+        user_id,
+        node_name,
+        ip_address,
+        previous_status,
+        new_status,
+        changed_at
+      FROM node_status_history
+      WHERE user_id = ?
+      ORDER BY changed_at DESC, id DESC
+      LIMIT ?
+    `,
+    [userId, limit],
+  );
+}
+
+function deleteStatusHistory(userId) {
+  return database.run("DELETE FROM node_status_history WHERE user_id = ?", [
+    userId,
+  ]);
+}
+
 module.exports = {
   createNode,
+  createStatusHistory,
   deleteNode,
+  deleteStatusHistory,
   findById,
   findByIdForUser,
+  listStatusHistory,
   listNodes,
   updateNode,
 };

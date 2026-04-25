@@ -58,7 +58,7 @@
 
                 <div id="login-feedback" class="mb-3" aria-live="polite"></div>
 
-                <form id="login-form" class="auth-form" novalidate>
+                <form id="login-form" class="auth-form">
                   <div class="form-group">
                     <label class="form-label" for="login-email">Email</label>
                     <input
@@ -79,6 +79,7 @@
                       name="password"
                       type="password"
                       placeholder="Masukkan kata sandi Anda"
+                      minlength="6"
                       required
                     />
                   </div>
@@ -98,6 +99,19 @@
         </div>
       </div>
     </main>
+
+    <footer class="app-footer" aria-label="Informasi aplikasi">
+      <div class="container">
+        <div class="app-footer-inner">
+          <span class="footer-brand">Network Infiltration Monitor</span>
+          <span class="footer-separator" aria-hidden="true"></span>
+          <span>Dashboard simulasi status node jaringan</span>
+          <span class="footer-meta">
+            Mode latihan - status diperbarui manual
+          </span>
+        </div>
+      </div>
+    </footer>
 
     <script src="../js/auth.js"></script>
   </body>

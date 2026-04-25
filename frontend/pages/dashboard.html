@@ -29,8 +29,41 @@
               <span class="user-chip-label">Masuk sebagai</span>
               <span id="dashboard-user" class="user-chip-value"></span>
             </div>
-            <button id="logout-button" class="btn btn-outline-secondary">
-              Keluar
+            <button
+              id="token-modal-button"
+              class="btn btn-outline-secondary icon-button token-button"
+              type="button"
+              aria-label="Lihat token JWT"
+              title="Lihat token JWT"
+            >
+              <svg
+                class="icon-button-svg"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M7.5 14a4.5 4.5 0 1 1 4.24-6h7.51a.75.75 0 0 1 .53.22l2 2a.75.75 0 0 1 0 1.06l-2.25 2.25a.75.75 0 0 1-.53.22h-1.75V15a.75.75 0 0 1-.75.75h-2A.75.75 0 0 1 13.75 15v-1.25h-2.01A4.49 4.49 0 0 1 7.5 14Zm0-7.5a3 3 0 1 0 2.72 4.26.75.75 0 0 1 .68-.44h3.6a.75.75 0 0 1 .75.75v1.25h.5v-1.25a.75.75 0 0 1 .75-.75h2.19l1.19-1.19-.94-.94H10.9a.75.75 0 0 1-.68-.44A2.99 2.99 0 0 0 7.5 6.5Zm0 3.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
+                />
+              </svg>
+            </button>
+            <button
+              id="logout-button"
+              class="btn btn-outline-secondary icon-button logout-button"
+              type="button"
+              aria-label="Keluar"
+              title="Keluar"
+            >
+              <svg
+                class="icon-button-svg"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M10 17.25a.75.75 0 0 1-.75.75H6.5A2.5 2.5 0 0 1 4 15.5v-7A2.5 2.5 0 0 1 6.5 6h2.75a.75.75 0 0 1 0 1.5H6.5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h2.75a.75.75 0 0 1 .75.75Zm4.78-9.53a.75.75 0 0 0-1.06 1.06l2.47 2.47H9.75a.75.75 0 0 0 0 1.5h6.44l-2.47 2.47a.75.75 0 1 0 1.06 1.06l3.75-3.75a.75.75 0 0 0 0-1.06l-3.75-3.75Z"
+                />
+              </svg>
             </button>
           </div>
         </nav>
@@ -80,11 +113,47 @@
                     dari node yang terhubung.
                   </p>
                 </div>
-                <div class="legend d-flex flex-wrap gap-2">
-                  <span class="legend-pill legend-normal">Normal</span>
-                  <span class="legend-pill legend-warning">Warning</span>
-                  <span class="legend-pill legend-compromised">Compromised</span>
-                  <span class="legend-pill legend-offline">Offline</span>
+                <div class="network-tools">
+                  <div
+                    class="status-legend"
+                    aria-label="Keterangan status node"
+                  >
+                    <div class="legend-item">
+                      <span class="legend-pill legend-normal">Normal</span>
+                      <span class="legend-description">Berjalan stabil</span>
+                    </div>
+                    <div class="legend-item">
+                      <span class="legend-pill legend-warning">Warning</span>
+                      <span class="legend-description">Perlu diperiksa</span>
+                    </div>
+                    <div class="legend-item">
+                      <span class="legend-pill legend-compromised">
+                        Compromised
+                      </span>
+                      <span class="legend-description">Indikasi kompromi</span>
+                    </div>
+                    <div class="legend-item">
+                      <span class="legend-pill legend-offline">Offline</span>
+                      <span class="legend-description">Tidak terhubung</span>
+                    </div>
+                  </div>
+
+                  <div class="status-filter">
+                    <label class="form-label" for="status-filter">
+                      Filter Status
+                    </label>
+                    <select
+                      class="form-select form-select-sm"
+                      id="status-filter"
+                      aria-label="Filter status node"
+                    >
+                      <option value="all">Semua Status</option>
+                      <option value="normal">Normal</option>
+                      <option value="warning">Warning</option>
+                      <option value="compromised">Compromised</option>
+                      <option value="offline">Offline</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
@@ -109,11 +178,91 @@
               </div>
 
               <div class="col-12">
-                <section class="surface-card stat-card">
-                  <div class="stat-label">Token JWT</div>
-                  <div id="dashboard-token" class="token-box"></div>
+                <section
+                  class="surface-card stat-card status-summary-card"
+                  aria-labelledby="status-summary-title"
+                >
+                  <div id="status-summary-title" class="stat-label">
+                    Ringkasan Status
+                  </div>
+                  <div class="status-summary-grid">
+                    <div class="status-summary-item">
+                      <span class="status-summary-meta">
+                        <span class="status-dot status-dot-normal"></span>
+                        Normal
+                      </span>
+                      <span
+                        id="status-count-normal"
+                        class="status-summary-value"
+                      >0</span>
+                    </div>
+
+                    <div class="status-summary-item">
+                      <span class="status-summary-meta">
+                        <span class="status-dot status-dot-warning"></span>
+                        Warning
+                      </span>
+                      <span
+                        id="status-count-warning"
+                        class="status-summary-value"
+                      >0</span>
+                    </div>
+
+                    <div class="status-summary-item">
+                      <span class="status-summary-meta">
+                        <span class="status-dot status-dot-compromised"></span>
+                        Compromised
+                      </span>
+                      <span
+                        id="status-count-compromised"
+                        class="status-summary-value"
+                      >0</span>
+                    </div>
+
+                    <div class="status-summary-item">
+                      <span class="status-summary-meta">
+                        <span class="status-dot status-dot-offline"></span>
+                        Offline
+                      </span>
+                      <span
+                        id="status-count-offline"
+                        class="status-summary-value"
+                      >0</span>
+                    </div>
+                  </div>
                 </section>
               </div>
+
+              <div class="col-12">
+                <section
+                  class="surface-card stat-card history-card"
+                  aria-labelledby="status-history-title"
+                >
+                  <div class="history-card-header">
+                    <div>
+                      <div id="status-history-title" class="stat-label">
+                        Riwayat Status
+                      </div>
+                      <div class="stat-note">
+                        Perubahan terbaru dari node yang dipantau
+                      </div>
+                    </div>
+                    <button
+                      id="clear-status-history-button"
+                      class="btn btn-outline-danger btn-sm"
+                      type="button"
+                    >
+                      Hapus Riwayat
+                    </button>
+                  </div>
+                  <div
+                    id="status-history-list"
+                    class="status-history-list"
+                    aria-live="polite"
+                  ></div>
+                </section>
+              </div>
+
             </div>
           </div>
         </div>
@@ -142,7 +291,7 @@
                       </p>
                     </div>
 
-                    <form id="add-node-form" class="dashboard-form" novalidate>
+                    <form id="add-node-form" class="dashboard-form">
                       <div class="form-group">
                         <label class="form-label" for="node-name">Nama Node</label>
                         <input
@@ -194,7 +343,6 @@
                     <form
                       id="update-node-form"
                       class="dashboard-form"
-                      novalidate
                     >
                       <div class="form-group">
                         <label class="form-label" for="update-node-id">Node</label>
@@ -241,7 +389,6 @@
                     <form
                       id="delete-node-form"
                       class="dashboard-form"
-                      novalidate
                     >
                       <div class="form-group">
                         <label class="form-label" for="delete-node-id">Node</label>
@@ -266,6 +413,82 @@
           </div>
         </div>
 
+        <div class="row g-4 mt-1">
+          <div class="col-12">
+            <section class="surface-card dashboard-panel">
+              <div class="panel-header panel-header-stack">
+                <div>
+                  <div class="eyebrow">Simulasi Insiden</div>
+                  <h3 class="card-title mb-1">Mode latihan status jaringan</h3>
+                  <p class="section-copy mb-0">
+                    Jalankan skenario perubahan status untuk menguji alur
+                    monitoring dan riwayat insiden.
+                  </p>
+                </div>
+              </div>
+
+              <div class="row g-4 simulation-grid">
+                <div class="col-12 col-lg-4">
+                  <section class="action-card simulation-card">
+                    <div class="action-card-header">
+                      <h4 class="action-title">Gangguan Operasional</h4>
+                      <p class="section-copy mb-0">
+                        Tandai satu node acak sebagai warning.
+                      </p>
+                    </div>
+                    <button
+                      id="simulate-warning-button"
+                      class="btn btn-warning w-100"
+                      type="button"
+                      data-simulation-button
+                    >
+                      Simulasikan Gangguan
+                    </button>
+                  </section>
+                </div>
+
+                <div class="col-12 col-lg-4">
+                  <section class="action-card simulation-card">
+                    <div class="action-card-header">
+                      <h4 class="action-title">Indikasi Kompromi</h4>
+                      <p class="section-copy mb-0">
+                        Tandai satu node acak sebagai compromised.
+                      </p>
+                    </div>
+                    <button
+                      id="simulate-compromised-button"
+                      class="btn btn-danger w-100"
+                      type="button"
+                      data-simulation-button
+                    >
+                      Simulasikan Compromised Node
+                    </button>
+                  </section>
+                </div>
+
+                <div class="col-12 col-lg-4">
+                  <section class="action-card simulation-card">
+                    <div class="action-card-header">
+                      <h4 class="action-title">Pemulihan Jaringan</h4>
+                      <p class="section-copy mb-0">
+                        Kembalikan seluruh node ke status normal.
+                      </p>
+                    </div>
+                    <button
+                      id="reset-simulation-button"
+                      class="btn btn-outline-secondary w-100"
+                      type="button"
+                      data-simulation-button
+                    >
+                      Reset Semua ke Normal
+                    </button>
+                  </section>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
         <div
           id="dashboard-feedback"
           class="dashboard-feedback mt-4"
@@ -273,6 +496,63 @@
         ></div>
       </div>
     </main>
+
+    <div
+      id="token-modal"
+      class="token-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="token-modal-title"
+      hidden
+    >
+      <div class="token-modal-backdrop" data-token-modal-close></div>
+      <section class="token-modal-panel" tabindex="-1">
+        <div class="token-modal-header">
+          <div>
+            <div class="eyebrow">Session Token</div>
+            <h2 id="token-modal-title" class="token-modal-title">
+              Token JWT
+            </h2>
+          </div>
+          <button
+            class="btn btn-outline-secondary icon-button"
+            type="button"
+            aria-label="Tutup token JWT"
+            title="Tutup"
+            data-token-modal-close
+          >
+            <svg
+              class="icon-button-svg"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M6.22 6.22a.75.75 0 0 1 1.06 0L12 10.94l4.72-4.72a.75.75 0 1 1 1.06 1.06L13.06 12l4.72 4.72a.75.75 0 1 1-1.06 1.06L12 13.06l-4.72 4.72a.75.75 0 1 1-1.06-1.06L10.94 12 6.22 7.28a.75.75 0 0 1 0-1.06Z"
+              />
+            </svg>
+          </button>
+        </div>
+        <p class="token-modal-copy">
+          Token ini dipakai browser untuk mengakses endpoint yang dilindungi.
+          Jangan bagikan token ini ke orang lain.
+        </p>
+        <div id="dashboard-token" class="token-box token-modal-box"></div>
+      </section>
+    </div>
+
+    <footer class="app-footer" aria-label="Informasi aplikasi">
+      <div class="container">
+        <div class="app-footer-inner">
+          <span class="footer-brand">Network Infiltration Monitor</span>
+          <span class="footer-separator" aria-hidden="true"></span>
+          <span>Dashboard simulasi status node jaringan</span>
+          <span class="footer-meta">
+            Mode latihan - status diperbarui manual
+          </span>
+        </div>
+      </div>
+    </footer>
 
     <script src="../js/auth.js"></script>
     <script src="../js/dashboard.js"></script>
